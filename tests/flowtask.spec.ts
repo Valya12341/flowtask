@@ -1,0 +1,28 @@
+import { expect, test } from '@playwright/test'
+
+test.beforeEach(async ({ page }) => { await page.goto(''); await page.evaluate(() => localStorage.clear()); await page.reload() })
+test('complete task lifecycle and persistence', async ({ page }) => {
+  const input = page.getByLabel('Новая задача')
+  await input.fill('Подготовить презентацию')
+  await page.getByRole('button', { name: /Добавить ↵/ }).click()
+  await expect(page.getByText('Подготовить презентацию')).toBeVisible()
+  await page.getByLabel('Выполнить задачу Подготовить презентацию').click()
+  await page.reload()
+  await expect(page.getByLabel('Вернуть задачу Подготовить презентацию')).toBeVisible()
+  await page.getByLabel('Редактировать Подготовить презентацию').click()
+  await page.getByLabel('Изменить задачу').fill('Отправить презентацию')
+  await page.getByLabel('Изменить задачу').press('Enter')
+  await expect(page.getByText('Отправить презентацию')).toBeVisible()
+  await page.getByLabel('Удалить Отправить презентацию').click()
+  await page.getByRole('button', { name: 'Отменить' }).click()
+  await expect(page.getByText('Отправить презентацию')).toBeVisible()
+})
+test('search, filters, empty guard and theme', async ({ page }) => {
+  await page.getByRole('button', { name: /Добавить ↵/ }).click()
+  await expect(page.getByText('Введите название задачи')).toBeVisible()
+  await page.getByLabel('Новая задача').fill('Купить кофе'); await page.getByRole('button', { name: /Добавить ↵/ }).click()
+  await page.getByLabel('Поиск задач').fill('чай'); await expect(page.getByText('Ничего не найдено')).toBeVisible()
+  await page.getByLabel('Поиск задач').fill(''); if ((page.viewportSize()?.width ?? 1000) < 760) await page.getByLabel('Открыть меню').click(); await page.getByRole('button', { name: 'Тёмная тема' }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  await page.reload(); await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+})
